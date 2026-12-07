@@ -214,7 +214,7 @@ namespace phot {
 
     fTimingTF1Row.clear();
     fTimingParRow.clear();
-    invalidateTimingRows();
+    invalidateCachedVoxels();
   }
 
   //------------------------------------------------------------

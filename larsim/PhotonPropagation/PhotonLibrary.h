@@ -233,7 +233,7 @@ namespace phot {
     }
 
     /// Forgets the voxel the timing scratch rows were filled for.
-    void invalidateTimingRows() const
+    void invalidateCachedVoxels() const
     {
       fTimingTF1RowVoxel.reset();
       fTimingParRowVoxel.reset();
@@ -285,7 +285,7 @@ namespace phot {
     /// needed)
     float& uncheckedAccessTimingPar(size_t Voxel, size_t OpChannel, size_t parnum)
     {
-      invalidateTimingRows();
+      invalidateCachedVoxels();
       return fTimingPars.row(tableIdxForWriting(Voxel))[OpChannel * fTimingParNParameters + parnum];
     }
 
