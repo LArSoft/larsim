@@ -15,6 +15,7 @@ class TTree;
 #include <limits> // std::numeric_limits
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -160,8 +161,17 @@ namespace phot {
           fChunks.emplace_back(new float[RowsPerChunk * fWidth]());
       }
 
-      float* row(size_t row) { return fChunks[row / RowsPerChunk].get() + offset(row); }
-      float const* row(size_t row) const { return fChunks[row / RowsPerChunk].get() + offset(row); }
+      /// Returns the `width()` values of row `row`.
+      std::span<float> row(size_t row)
+      {
+        return {fChunks[row / RowsPerChunk].get() + offset(row), fWidth};
+      }
+
+      /// Returns the `width()` values of row `row`.
+      std::span<float const> row(size_t row) const
+      {
+        return {fChunks[row / RowsPerChunk].get() + offset(row), fWidth};
+      }
 
       /// Memory allocated for the values, in bytes.
       size_t allocatedBytes() const
@@ -226,10 +236,11 @@ namespace phot {
     size_t tableIdxForWriting(size_t Voxel);
 
     /// Returns the values of `Voxel` in `table` (a row of zeros if the voxel is not filled).
-    float const* valuesOf(PropertyTable const& table, size_t Voxel) const
+    std::span<float const> valuesOf(PropertyTable const& table, size_t Voxel) const
     {
       auto const tableIdx = fVoxelTableIdx[Voxel];
-      return (tableIdx == NotFoundIdx) ? fZeroRow.data() : table.row(tableIdx);
+      return (tableIdx == NotFoundIdx) ? std::span<float const>{fZeroRow.data(), table.width()} :
+                                         table.row(tableIdx);
     }
 
     /// Forgets the voxel the timing scratch rows were filled for.

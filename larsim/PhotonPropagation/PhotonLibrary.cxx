@@ -465,7 +465,7 @@ namespace phot {
     if (Voxel >= fNVoxels)
       return nullptr;
     else
-      return valuesOf(fCounts, Voxel);
+      return valuesOf(fCounts, Voxel).data();
   }
 
   //----------------------------------------------------
@@ -502,9 +502,10 @@ namespace phot {
       TF1 const prototype("PhotonLibraryTiming", fTimingParFormula.c_str(), 0.0, fTimingMaxRange);
       fTimingTF1Row.assign(fNOpChannels, prototype);
     }
-    float const* pars = valuesOf(fTimingPars, Voxel);
+    std::span<float const> const pars = valuesOf(fTimingPars, Voxel);
     for (size_t channel = 0; channel < fNOpChannels; ++channel) {
-      float const* channelPars = pars + channel * fTimingParNParameters;
+      std::span<float const> const channelPars{pars.data() + channel * fTimingParNParameters,
+                                               fTimingParNParameters};
       TF1& function = fTimingTF1Row[channel];
       // the first parameter is the lower end of the range, and the parameter itself is 0,
       // for compatibility with old libraries
@@ -521,11 +522,12 @@ namespace phot {
   void PhotonLibrary::fillTimingParRow(size_t Voxel) const
   {
     if (fTimingParRowVoxel == Voxel) return;
-    float const* pars = valuesOf(fTimingPars, Voxel);
+    std::span<float const> const pars = valuesOf(fTimingPars, Voxel);
     fTimingParRow.resize(fNOpChannels);
     for (size_t channel = 0; channel < fNOpChannels; ++channel) {
-      float const* channelPars = pars + channel * fTimingParNParameters;
-      fTimingParRow[channel].assign(channelPars, channelPars + fTimingParNParameters);
+      std::span<float const> const channelPars{pars.data() + channel * fTimingParNParameters,
+                                               fTimingParNParameters};
+      fTimingParRow[channel].assign(channelPars.begin(), channelPars.end());
     }
     fTimingParRowVoxel = Voxel;
   }
@@ -537,7 +539,7 @@ namespace phot {
     if ((Voxel >= fNVoxels) || !fHasReflected)
       return nullptr;
     else
-      return valuesOf(fReflCounts, Voxel);
+      return valuesOf(fReflCounts, Voxel).data();
   }
 
   //----------------------------------------------------
@@ -547,7 +549,7 @@ namespace phot {
     if ((Voxel >= fNVoxels) || !fHasReflectedT0)
       return nullptr;
     else
-      return valuesOf(fReflT0s, Voxel);
+      return valuesOf(fReflT0s, Voxel).data();
   }
 
   //------------------------------------------------------------
