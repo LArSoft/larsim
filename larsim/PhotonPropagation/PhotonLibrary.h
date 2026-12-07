@@ -173,17 +173,25 @@ namespace phot {
         return {fChunks[row / RowsPerChunk].get() + offset(row), fWidth};
       }
 
-      /// Memory allocated for the values, in bytes.
+      /**
+       * @brief Heap memory allocated by the table, in bytes.
+       *
+       * Counts the value chunks and the vector of pointers to them; it does not count the table
+       * object itself nor the bookkeeping of the heap allocator.
+       */
       size_t allocatedBytes() const
       {
-        return fChunks.size() * RowsPerChunk * fWidth * sizeof(float);
+        return fChunks.size() * RowsPerChunk * fWidth * sizeof(float) +
+               fChunks.capacity() * sizeof(ChunkPtr_t);
       }
 
     private:
       static constexpr size_t RowsPerChunk = 4096;
 
       size_t fWidth = 0;
-      std::vector<std::unique_ptr<float[]>> fChunks;
+      using ChunkPtr_t = std::unique_ptr<float[]>;
+
+      std::vector<ChunkPtr_t> fChunks;
 
       size_t offset(size_t row) const { return (row % RowsPerChunk) * fWidth; }
     }; // PropertyTable

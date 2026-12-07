@@ -340,7 +340,8 @@ namespace phot {
     {
       size_t const allocated = fCounts.allocatedBytes() + fReflCounts.allocatedBytes() +
                                fReflT0s.allocatedBytes() + fTimingPars.allocatedBytes() +
-                               fVoxelTableIdx.size() * sizeof(fVoxelTableIdx.front());
+                               fVoxelTableIdx.capacity() * sizeof(fVoxelTableIdx.front()) +
+                               fZeroRow.capacity() * sizeof(fZeroRow.front());
       mf::LogInfo log("PhotonLibrary");
       log << "Photon lookup table size : " << NVoxels << " voxels,  " << fNOpChannels
           << " channels";
