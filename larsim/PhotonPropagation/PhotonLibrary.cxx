@@ -336,8 +336,6 @@ namespace phot {
         uncheckedAccessTimingPar(Voxel, OpChannel, k) = timing_par[k];
     } // for entries
 
-    if (fHasTiming != 0) makeTimingTF1Row();
-
     LoadMetadata(*pSrcDir);
     {
       size_t const allocated = fCounts.allocatedBytes() + fReflCounts.allocatedBytes() +
@@ -484,7 +482,7 @@ namespace phot {
   TF1* PhotonLibrary::GetTimingTF1s(size_t Voxel) const
   {
     if ((Voxel >= fNVoxels) || (fHasTiming == 0)) return nullptr;
-    if (fTimingTF1Row.empty()) {
+    if (fTimingParFormula.empty()) {
       throw cet::exception("PhotonLibrary")
         << "GetTimingTF1s(): no time parametrization formula is available; the timing functions "
            "can be used only with a library loaded from a file with time parametrization.\n";
@@ -496,18 +494,14 @@ namespace phot {
 
   //----------------------------------------------------
 
-  void PhotonLibrary::makeTimingTF1Row()
-  {
-    TF1 const prototype("PhotonLibraryTiming", fTimingParFormula.c_str(), 0.0, fTimingMaxRange);
-    fTimingTF1Row.assign(fNOpChannels, prototype);
-    fTimingTF1RowVoxel.reset();
-  }
-
-  //----------------------------------------------------
-
   void PhotonLibrary::fillTimingTF1Row(size_t Voxel) const
   {
     if (fTimingTF1RowVoxel == Voxel) return; // keeps the integrals cached by `GetRandom()`
+    // the functions are created on first use
+    if (fTimingTF1Row.empty()) {
+      TF1 const prototype("PhotonLibraryTiming", fTimingParFormula.c_str(), 0.0, fTimingMaxRange);
+      fTimingTF1Row.assign(fNOpChannels, prototype);
+    }
     float const* pars = valuesOf(fTimingPars, Voxel);
     for (size_t channel = 0; channel < fNOpChannels; ++channel) {
       float const* channelPars = pars + channel * fTimingParNParameters;

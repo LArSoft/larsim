@@ -289,10 +289,8 @@ namespace phot {
       return fTimingPars.row(tableIdxForWriting(Voxel))[OpChannel * fTimingParNParameters + parnum];
     }
 
-    /// Creates one timing function per channel from the formula of the library.
-    void makeTimingTF1Row();
-
     /// Fills the timing scratch rows with the parameters of `Voxel`, unless they already are.
+    /// The timing functions are created from the library formula on first use.
     void fillTimingTF1Row(size_t Voxel) const;
     void fillTimingParRow(size_t Voxel) const;
 
