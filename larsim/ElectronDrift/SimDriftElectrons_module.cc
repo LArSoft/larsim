@@ -78,6 +78,7 @@
 // C++ includes
 #include <algorithm> // std::find
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <unordered_map>
 #include <utility>
@@ -242,6 +243,7 @@ namespace detsim {
     // need the index number to compute the associations near the end of this method.
     auto const& energyDeposits = *energyDepositHandle;
     auto energyDepositsSize = energyDeposits.size();
+    std::size_t nOutOfRangeClusters = 0;
 
     // For each energy deposit in this event
     auto const& wireReadoutGeom = art::ServiceHandle<geo::WireReadout const>()->Get();
@@ -441,16 +443,20 @@ namespace detsim {
 
           /// \todo think about effects of drift between planes
 
+          // skip all deposits that are outside the range of sim::SimChannel::StoredTDC_t
+          auto const simTime = energyDeposit.Time();
+          double const tick =
+            std::trunc(clockData.G4ToElecTime(TDiff + simTime) * tpcClock.Frequency());
+          if (tick < 0. || tick > std::numeric_limits<sim::SimChannel::StoredTDC_t>::max()) {
+            ++nOutOfRangeClusters;
+            continue;
+          }
+          auto const tdc = static_cast<sim::SimChannel::TDC_t>(tick);
+
           // grab the nearest channel to the fDriftClusterPos position
           try {
             raw::ChannelID_t channel = wireReadoutGeom.NearestChannel(
               geo::vect::toPoint(fDriftClusterPos), geo::PlaneID{tpcid, p});
-
-            /// \todo check on what happens if we allow the tdc value to be
-            /// \todo beyond the end of the expected number of ticks
-            // Add potential decay/capture/etc delay effect, simTime.
-            auto const simTime = energyDeposit.Time();
-            unsigned int tdc = tpcClock.Ticks(clockData.G4ToElecTime(TDiff + simTime));
 
             // Find whether we already have this channel in our map.
             ChannelMap_t& channelDataMap = fChannelMaps[cryostat];
@@ -522,6 +528,13 @@ namespace detsim {
         }   // end loop over clusters
       }     // end loop over planes
     }       // for each sim::SimEnergyDeposit
+
+    if (nOutOfRangeClusters > 0) {
+      mf::LogInfo("SimDriftElectrons")
+        << nOutOfRangeClusters
+        << " electron cluster arrivals (summed over planes) fall outside the TDC range of "
+           "sim::SimChannel and were not stored";
+    }
 
     // Write the sim::SimChannel collection.
     event.put(std::move(channels));
